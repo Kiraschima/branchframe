@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+  <title>Branchframe</title>
+  <style>:root {
+  color-scheme: light;
+  --paper: #f5f4ed;
+  --panel: #fffef9;
+  --ink: #191d18;
+  --secondary: #5b6157;
+  --border: #d8dacf;
+  --muted-border: #e8e9df;
+  --lime: #d9ff84;
+  --night: #1b221e;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--ink); background: var(--paper); }
+button, select, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .43; }
+button, a, select, input { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid #477844; outline-offset: 3px; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+.shell { max-width: 1336px; margin-inline: auto; padding-inline: 44px; }
+.site-header { border-bottom: 1px solid var(--border); background: var(--panel); }
+.header-layout { min-height: 67px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand {
+  display: inline-flex; gap: 10px; align-items: center; color: inherit; text-decoration: none;
+  font-size: 19px; font-weight: 780; letter-spacing: -.055em;
+}
+.brand-mark { width: 30px; height: 30px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; padding: 5px; background: var(--ink); border-radius: 6px; }
+.brand-mark i { background: var(--lime); border-radius: 1px; }
+.brand-mark i:nth-child(2) { border-radius: 1px 5px 1px 1px; opacity: .72; }
+.brand-mark i:nth-child(3) { border-radius: 1px 1px 1px 5px; opacity: .48; }
+.header-actions { display: flex; gap: 9px; }
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px;
+  padding: 6px 12px; border: 1px solid transparent; border-radius: 7px;
+  color: var(--ink); font-size: 13px; font-weight: 650; line-height: 1.15;
+}
+.button-outline { background: var(--panel); border-color: var(--border); }
+.button-outline:hover { background: #edece2; }
+.button-accent { background: var(--lime); border-color: #bccc91; }
+.button-accent:hover { background: #ccf276; }
+kbd { font: 10px var(--mono); display: inline-block; padding: 2px 4px; background: #ebece3; border: 1px solid var(--border); border-radius: 3px; }
+.search-icon { width: 12px; height: 12px; border: 1.5px solid currentColor; border-radius: 50%; position: relative; margin-right: 2px; }
+.search-icon::after { content: ""; position: absolute; width: 5px; height: 1.5px; background: currentColor; transform: rotate(45deg); right: -4px; bottom: -2px; }
+
+.overview { padding-block: 34px 30px; display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+.overview > div { min-width: 0; }
+.repo-meta { display: flex; align-items: center; gap: 10px; color: var(--secondary); font: 11px var(--mono); }
+.meta-separator { height: 4px; width: 4px; border-radius: 50%; background: #8d9785; flex-shrink: 0; }
+.ref { display: inline-flex; align-items: center; gap: 6px; background: #e8eddf; border: 1px solid #d5ddcd; color: #35523b; border-radius: 5px; padding: 3px 6px; overflow-wrap: anywhere; }
+.overview h1 { margin-top: 6px; line-height: 1.01; font-size: clamp(42px, 6vw, 82px); font-weight: 750; letter-spacing: -.083em; overflow-wrap: anywhere; }
+.metrics { display: flex; flex: 0 0 auto; align-items: flex-start; margin-bottom: 3px; }
+.metrics div { padding: 0 22px; border-left: 1px solid var(--border); min-width: 108px; }
+.metrics div:last-child { padding-right: 0; }
+.metrics dt { color: var(--secondary); font-size: 12px; }
+.metrics dd { margin-top: 4px; font: 500 26px/1.05 var(--mono); letter-spacing: -.065em; }
+.notice { margin: 0 0 12px; font-size: 13px; color: var(--secondary); }
+
+.timeline { background: var(--night); color: #f2f4eb; border-radius: 12px; padding: 19px 21px 14px; }
+.timeline :focus-visible { outline-color: var(--lime); }
+.timeline-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+h2 { font-size: 17px; font-weight: 720; line-height: 1.22; letter-spacing: -.035em; }
+.legend { display: flex; flex-wrap: wrap; gap: 7px 16px; color: #c5cdc1; font: 10px var(--mono); }
+.legend span, .map-key { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 7px; height: 7px; border-radius: 2px; }
+.add { background: #c5ed76; }
+.remove { background: #ef9b80; }
+.histogram {
+  height: 85px; margin-top: 11px; position: relative; cursor: crosshair;
+  background: linear-gradient(to bottom, transparent calc(60% - 1px), #4a5447 60%, transparent calc(60% + 1px)),
+    repeating-linear-gradient(to right, #313a31 0 1px, transparent 1px 10%),
+    repeating-linear-gradient(to bottom, #313a31 0 1px, transparent 1px 20%);
+  border-bottom: 1px solid #343d33;
+}
+.bars { display: flex; gap: 3px; position: absolute; inset: 0 0 0; }
+.bar { position: relative; flex: 1 1 0; min-width: 0; }
+.bar.future { opacity: .34; }
+.bar i { position: absolute; left: 10%; right: 10%; min-width: 1px; }
+.bar .add { bottom: 40%; border-radius: 2px 2px 0 0; }
+.bar .remove { top: 60%; opacity: .86; border-radius: 0 0 2px 2px; }
+.bar .marker { bottom: 40%; height: 1px; background: #b1bdb0; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: #f0ffe0; pointer-events: none; }
+.playhead::before { content: ""; position: absolute; top: 0; left: -2px; width: 5px; height: 5px; background: #f0ffe0; }
+.date-axis { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 11px; color: #bac5b8; font: 10px var(--mono); }
+.timeline-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; border-top: 1px solid #394239; padding-top: 11px; }
+.transport { display: flex; align-items: center; gap: 5px; }
+.player-button, .speed {
+  height: 30px; border: 1px solid #535f52; border-radius: 5px; color: #edf2e8; background: #2b342d;
+  display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+}
+.player-button:hover:not(:disabled), .speed:hover { background: #3b473b; }
+.step-button { width: 30px; padding: 0 0 3px; font-size: 24px; line-height: .8; }
+.play-button { min-width: 72px; padding-inline: 7px; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--lime); border-color: var(--lime); }
+.play-button:hover:not(:disabled) { background: #c6ea76; }
+#play-symbol { width: 8px; height: 10px; border-left: 8px solid; border-block: 5px solid transparent; }
+#play-symbol.pause { height: 9px; border: 0; border-inline: 2px solid; }
+.speed { margin-left: 4px; padding-inline: 5px; font: 11px var(--mono); color-scheme: dark; }
+#scrubber { width: 100%; margin: 0; accent-color: var(--lime); cursor: ew-resize; }
+#position { min-width: 9ch; color: #c6d0c3; text-align: right; white-space: nowrap; font: 11px var(--mono); }
+
+.panels { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 17px; min-width: 0; }
+.panel-heading { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+.panel-heading > div { min-width: 0; }
+.panel-heading p { color: var(--secondary); font-size: 12px; margin-top: 4px; }
+.map-key { color: var(--secondary); font-size: 11px; padding-top: 3px; flex: 0 0 auto; }
+.map-key i { width: 8px; height: 8px; border: 1px solid #273c2c; border-radius: 2px; background: var(--lime); }
+.change-map { height: 225px; position: relative; margin-top: 13px; background: #e9eee4; border-radius: 7px; overflow: hidden; }
+.tile { position: absolute; border: 1px solid var(--panel); container-type: size; overflow: hidden; }
+.tile button {
+  width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px;
+  border: 0; background: transparent; color: inherit; min-width: 0; padding: 10px;
+  text-align: left; font-family: var(--mono); overflow: hidden;
+}
+.tile button:hover { background: #00000014; }
+.tile button:focus-visible { outline: 2px dashed currentColor; outline-offset: -4px; }
+.tile.active button { box-shadow: inset 0 0 0 2px currentColor; }
+.tile-name, .tile-count { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-name { font-size: 13px; font-weight: 700; }
+.tile-count { font-size: 10px; }
+@container (max-width: 72px) { .tile button { padding: 4px; } .tile-name { font-size: 10px; } }
+@container (max-height: 42px) { .tile button { padding: 4px; } .tile-count { display: none; } }
+.map-caption { color: var(--secondary); font: 10px var(--mono); line-height: 1.35; margin-top: 9px; min-height: 14px; }
+.empty-map { display: grid; place-items: center; height: 100%; color: var(--secondary); text-align: center; padding: 12px; font-size: 13px; }
+.hash { border: 1px solid var(--border); background: #f2f3eb; border-radius: 5px; padding: 4px 7px; color: #465047; white-space: nowrap; font: 11px var(--mono); }
+.commit-content { margin-top: 13px; }
+.commit-content h3 { font-weight: 730; font-size: 22px; line-height: 1.17; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.commit-author { display: flex; align-items: center; gap: 7px; color: #414940; font-size: 12px; margin-top: 8px; overflow-wrap: anywhere; }
+.avatar { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #2d4531; background: #e1ead5; font: 700 10px var(--mono); }
+.change-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; font: 11px var(--mono); }
+.change-summary span { padding: 4px 6px; border-radius: 4px; background: #eef0e7; color: #4a5347; }
+.change-summary .positive { background: #e8f1db; }
+.change-summary .negative { background: #fae9e3; }
+.positive { color: #245838; }
+.negative { color: #97462f; }
+.files { list-style: none; margin: 10px 0 0; padding: 0; max-height: 118px; overflow: auto; }
+.files li { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--muted-border); padding: 7px 0; font: 11px/1.4 var(--mono); }
+.files li:last-child { border-bottom: 1px solid var(--muted-border); }
+.file-path { min-width: 0; overflow-wrap: anywhere; }
+.file-stats { display: inline-flex; gap: 6px; align-items: start; white-space: nowrap; color: var(--secondary); }
+.footer { padding: 15px 0 20px; display: flex; justify-content: space-between; gap: 12px; color: var(--secondary); font: 10px var(--mono); }
+
+dialog { padding: 18px; width: min(600px, calc(100% - 24px)); max-height: min(710px, calc(100% - 36px)); border: 1px solid var(--border); border-radius: 12px; color: var(--ink); background: var(--panel); }
+dialog::backdrop { background: #171d17a6; }
+.dialog-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.close-button { min-width: 34px; padding-inline: 0; font-size: 19px; }
+.search-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+#query { width: 100%; flex: 1 1 240px; min-width: 0; padding: 9px; border: 1px solid #aeb9a8; border-radius: 7px; background: #f8faf2; color: var(--ink); font-size: 14px; }
+#clear-folder { max-width: 100%; overflow-wrap: anywhere; color: #35523b; background: #e6eddd; }
+.result-count { margin: 10px 0; color: var(--secondary); font: 11px var(--mono); }
+.results { max-height: 390px; overflow: auto; padding: 3px; }
+.result { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; align-items: start; border: 0; border-top: 1px solid var(--muted-border); background: transparent; padding: 8px 4px; color: inherit; }
+.result:hover { background: #f1f3eb; }
+.result strong { overflow-wrap: anywhere; font-size: 13px; }
+.result code { white-space: nowrap; color: var(--secondary); font: 11px var(--mono); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 860px) {
+  .shell { padding-inline: 24px; }
+  .metrics div { min-width: 88px; padding-inline: 12px; }
+  .panels { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .shell { padding-inline: 14px; }
+  .header-layout { min-height: 58px; }
+  .header-actions { gap: 5px; }
+  .header-actions .button { padding-inline: 6px; gap: 4px; font-size: 11px; }
+  .header-actions kbd, .header-actions .search-icon { display: none; }
+  .brand { gap: 6px; font-size: 17px; }
+  .brand-mark { width: 25px; height: 25px; }
+  .overview { padding-block: 21px 19px; display: grid; gap: 15px; }
+  .metrics { width: 100%; justify-content: space-between; }
+  .metrics div:first-child { padding-left: 0; border-left: 0; }
+  .metrics dd { font-size: 22px; }
+  .timeline { padding: 12px; }
+  .legend { gap: 5px 7px; font-size: 9px; justify-content: flex-end; }
+  .histogram { height: 72px; }
+  .bars { gap: 1px; }
+  .timeline-controls { grid-template-columns: 1fr auto; gap: 8px; }
+  #scrubber { grid-row: 2; grid-column: 1 / -1; margin: 1px 0; }
+  .panels { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+  .panel { padding: 12px; }
+  .change-map { height: 194px; }
+  .footer > span:last-child { display: none; }
+}
+@media (forced-colors: active) {
+  .bar i, .playhead { forced-color-adjust: none; }
+  .tile { border-color: CanvasText; }
+}
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-layout">
+      <a class="brand" href="#" aria-label="Branchframe, top of report">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        Branchframe
+      </a>
+      <div class="header-actions">
+        <button id="open-search" class="button button-outline" type="button"><span class="search-icon" aria-hidden="true"></span> Find commit <kbd aria-hidden="true">/</kbd></button>
+        <button id="export" class="button button-accent" type="button"><span aria-hidden="true">↓</span> Export frame</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <noscript><p class="notice">Enable JavaScript to play this report.</p></noscript>
+    <section class="overview" aria-labelledby="repo">
+      <div>
+        <div class="repo-meta">
+          <span id="kind">Repository replay</span>
+          <span class="meta-separator" aria-hidden="true"></span>
+          <span class="ref"><span aria-hidden="true">⑂</span> <span id="ref"></span></span>
+        </div>
+        <h1 id="repo">Repository replay</h1>
+      </div>
+      <dl class="metrics">
+        <div><dt>Commits</dt><dd id="total-commits">—</dd></div>
+        <div><dt>Contributors</dt><dd id="total-authors">—</dd></div>
+        <div><dt>Paths touched</dt><dd id="total-paths">—</dd></div>
+      </dl>
+    </section>
+    <p id="range-note" class="notice" hidden></p>
+
+    <section class="timeline" aria-labelledby="timeline-title">
+      <div class="timeline-heading">
+        <h2 id="timeline-title">Commit timeline</h2>
+        <div class="legend"><span><i class="swatch add"></i>Added lines</span><span><i class="swatch remove"></i>Removed lines</span></div>
+      </div>
+      <div id="histogram" class="histogram" aria-hidden="true">
+        <div id="bars" class="bars"></div>
+        <div id="playhead" class="playhead"></div>
+      </div>
+      <div class="date-axis" aria-hidden="true"><span id="start-date"></span><span id="end-date"></span></div>
+      <div class="timeline-controls">
+        <div class="transport">
+          <button class="player-button step-button" id="previous" type="button" aria-label="Previous commit" title="Previous commit (←)">‹</button>
+          <button class="player-button play-button" id="play" type="button" title="Play or pause (Space)"><span id="play-symbol" aria-hidden="true"></span><span id="play-label">Play</span></button>
+          <button class="player-button step-button" id="next" type="button" aria-label="Next commit" title="Next commit (→)">›</button>
+          <select id="speed" class="speed" aria-label="Playback speed">
+            <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+          </select>
+        </div>
+        <input id="scrubber" type="range" min="0" max="0" value="0" aria-label="Commit position">
+        <output id="position" for="scrubber"></output>
+      </div>
+    </section>
+
+    <div class="panels">
+      <section class="panel map-panel" aria-labelledby="map-title">
+        <div class="panel-heading">
+          <div><h2 id="map-title">Change map</h2><p>Area shows cumulative file changes.</p></div>
+          <span class="map-key"><i></i> Changed this commit</span>
+        </div>
+        <div id="change-map" class="change-map" role="group" aria-label="Folders by cumulative activity"></div>
+        <p id="map-caption" class="map-caption"></p>
+      </section>
+      <section class="panel commit-panel" aria-labelledby="commit-title">
+        <div class="panel-heading">
+          <div><h2 id="commit-title">Commit details</h2><p id="commit-date"></p></div>
+          <code id="commit-id" class="hash"></code>
+        </div>
+        <div class="commit-content">
+          <h3 id="subject"></h3>
+          <div class="commit-author"><span class="avatar" id="avatar" aria-hidden="true"></span><span id="author"></span></div>
+          <div class="change-summary">
+            <span id="file-count"></span><span id="lines-added" class="positive"></span><span id="lines-removed" class="negative"></span>
+          </div>
+          <ul id="files" class="files" aria-label="Changed files"></ul>
+        </div>
+      </section>
+    </div>
+    <footer class="footer"><span>Branchframe · Offline Git replay</span><span><kbd>Space</kbd> play/pause <kbd>←</kbd> <kbd>→</kbd> step</span></footer>
+  </main>
+
+  <dialog id="search-dialog" aria-labelledby="search-title">
+    <div class="dialog-heading">
+      <h2 id="search-title">Find a commit</h2>
+      <form method="dialog"><button class="button button-outline close-button" aria-label="Close search">×</button></form>
+    </div>
+    <div class="search-controls">
+      <button id="clear-folder" class="button button-outline" type="button" hidden></button>
+      <label class="sr-only" for="query">Search commits</label>
+      <input id="query" type="search" placeholder="Search subject, author, hash or path…" autocomplete="off">
+    </div>
+    <p id="result-count" class="result-count" role="status"></p>
+    <div id="results" class="results" aria-label="Matching commits"></div>
+  </dialog>
+
+  <p id="feedback" class="sr-only" role="status"></p>
+  <script type="application/json" id="history">{"name":"fieldnotes","ref":"main","demo":true,"truncated":false,"redacted":false,"commits":[{"id":"91ce386bd0a8a9af7e07a4b44c309a5947e14edd","author":"Maya Chen","time":1770120000,"subject":"Start the Fieldnotes app","files":[{"path":"app/main.ts","added":39,"removed":0},{"path":"README.md","added":87,"removed":0}]},{"id":"b17162d34b2f8276bc8de45bfe7416749814d0ee","author":"Leah Park","time":1770465600,"subject":"Add the first notebook view","files":[{"path":"app/routes/notebooks.ts","added":106,"removed":0},{"path":"app/styles/notebooks.css","added":101,"removed":0}]},{"id":"30c96d56c20e6454e33de1686e234f4cdbb568e0","author":"Sam Rivera","time":1770638400,"subject":"Model notes and notebooks","files":[{"path":"core/note.ts","added":69,"removed":0},{"path":"core/notebook.ts","added":105,"removed":0},{"path":"tests/note.test.ts","added":47,"removed":0}]},{"id":"e16b231c041d08677c6ad30498440d945f5c9c25","author":"Jon Bell","time":1770724800,"subject":"Add local storage for notebooks","files":[{"path":"core/storage.ts","added":62,"removed":0},{"path":"core/notebook.ts","added":77,"removed":16}]},{"id":"5b6823dba9472fd431171fd4b396fb442da9767f","author":"Maya Chen","time":1770811200,"subject":"Draw the monochrome icon set","files":[{"path":"assets/icons.svg","added":45,"removed":0},{"path":"assets/wordmark.svg","added":84,"removed":0}]},{"id":"43b3694ac5ef48aeea2645df721267a1c6dde013","author":"Maya Chen","time":1770811200,"subject":"Create and edit a note","files":[{"path":"app/routes/editor.ts","added":98,"removed":0},{"path":"app/styles/editor.css","added":92,"removed":0},{"path":"core/note.ts","added":43,"removed":21}]},{"id":"d44c2ad3e2ba840062b097eaf3b2eff6fe0c3cc6","author":"Leah Park","time":1770897600,"subject":"Make sidebar navigation persistent","files":[{"path":"app/components/sidebar.ts","added":31,"removed":0},{"path":"app/routes/notebooks.ts","added":83,"removed":25}]},{"id":"6458319624d0628dceb4714baf6e17047f7e7001","author":"Sam Rivera","time":1770984000,"subject":"Add fixtures for import tests","files":[{"path":"tests/fixtures/export.json","added":102,"removed":0},{"path":"tests/import.test.ts","added":76,"removed":0}]},{"id":"aa9475743245a2eebda59b577a404559f6bb047f","author":"Jon Bell","time":1771070400,"subject":"Document the notebook format","files":[{"path":"docs/notebook-format.md","added":39,"removed":0},{"path":"README.md","added":55,"removed":15}]},{"id":"2ec3a18d3f48b85207af61fd06e4b6fbf77890c1","author":"Maya Chen","time":1771070400,"subject":"Support multiline Markdown","files":[{"path":"core/markdown.ts","added":28,"removed":0},{"path":"tests/markdown.test.ts","added":16,"removed":0}]},{"id":"65081875155d978ef6b3ec556764827f15763989","author":"Maya Chen","time":1771243200,"subject":"Remember the selected notebook","files":[{"path":"core/storage.ts","added":32,"removed":10},{"path":"app/components/sidebar.ts","added":66,"removed":35}]},{"id":"b6236d061a7152476873b536b3d883ffd3e6e9f5","author":"Leah Park","time":1771243200,"subject":"Introduce the color palette","files":[{"path":"assets/palette.json","added":39,"removed":0},{"path":"app/styles/theme.css","added":42,"removed":0}]},{"id":"f2acf2bc24624e07ba147f50631d080a210732fb","author":"Sam Rivera","time":1771416000,"subject":"Move note search into the toolbar","files":[{"path":"app/components/toolbar.ts","added":63,"removed":0},{"path":"app/routes/search.ts","added":117,"removed":0}]},{"id":"a29050cde01da0889f9ac6b18ac7ce8a1d974a03","author":"Jon Bell","time":1771502400,"subject":"Build a full-text search index","files":[{"path":"core/search/index.ts","added":17,"removed":0},{"path":"core/search/tokenize.ts","added":86,"removed":0},{"path":"tests/search.test.ts","added":47,"removed":0}]},{"id":"4e1b9312799c4977b2ff60c4c8e91ba5659c1953","author":"Maya Chen","time":1771675200,"subject":"Keep the index current when notes change","files":[{"path":"core/search/index.ts","added":45,"removed":52},{"path":"core/storage.ts","added":46,"removed":50}]},{"id":"5e58a3cf23f8d78522572f84414ab3b677e6a253","author":"Maya Chen","time":1771675200,"subject":"Add the development smoke test","files":[{"path":"scripts/smoke.py","added":115,"removed":0},{"path":"tests/smoke.test.ts","added":58,"removed":0}]},{"id":"822f3a7151e0a1409bdba35b0f2c7ff2ba3f6122","author":"Leah Park","time":1771761600,"subject":"Make the note list keyboard navigable","files":[{"path":"app/routes/notebooks.ts","added":29,"removed":15},{"path":"app/components/note-list.ts","added":36,"removed":0}]},{"id":"821485ce3a6791799fcc2feb09b504157b975b8e","author":"Sam Rivera","time":1772107200,"subject":"Add a quickstart guide","files":[{"path":"docs/quickstart.md","added":20,"removed":0},{"path":"README.md","added":85,"removed":57}]},{"id":"0a9b65a55a25bab7b22bdeb84130c5ddab4eb0bf","author":"Jon Bell","time":1772193600,"subject":"Show matching excerpts in search results","files":[{"path":"app/routes/search.ts","added":110,"removed":28},{"path":"app/components/search-result.ts","added":95,"removed":0},{"path":"core/search/index.ts","added":45,"removed":52}]},{"id":"6ecf13edbeaa9cd41284c2072a912057838eb8cd","author":"Maya Chen","time":1772366400,"subject":"Import notes from a folder","files":[{"path":"core/import.ts","added":71,"removed":0},{"path":"app/routes/import.ts","added":108,"removed":0},{"path":"tests/import.test.ts","added":110,"removed":71}]},{"id":"3395549d3e9cb5663e38d9bda029f8dbb719aebe","author":"Maya Chen","time":1772712000,"subject":"Add the sample field notebook","files":[{"path":"examples/field-guide.md","added":64,"removed":0},{"path":"examples/wildflowers.md","added":51,"removed":0},{"path":"assets/sample-cover.png","added":null,"removed":null}]},{"id":"a70192d7e08c071bcc97212a01f0b1f30e7223e7","author":"Leah Park","time":1772884800,"subject":"Save the editor scroll position","files":[{"path":"app/routes/editor.ts","added":86,"removed":5},{"path":"core/storage.ts","added":71,"removed":50}]},{"id":"0748c11f45c673ed1cbca12b873baaf716e44cc4","author":"Sam Rivera","time":1772884800,"subject":"Export a notebook as Markdown","files":[{"path":"core/export.ts","added":95,"removed":0},{"path":"app/routes/export.ts","added":72,"removed":0},{"path":"tests/export.test.ts","added":51,"removed":0}]},{"id":"913acfc02876f4fea9bef8c702f0a82d4b85f0bc","author":"Jon Bell","time":1772971200,"subject":"Reduce the size of the offline bundle","files":[{"path":"app/main.ts","added":9,"removed":8},{"path":"core/markdown.ts","added":59,"removed":69},{"path":"scripts/build.py","added":87,"removed":0}]},{"id":"3cf93398477c586ed894156b7290cdef570dd15b","author":"Maya Chen","time":1773057600,"subject":"Explain sync behavior in the guide","files":[{"path":"docs/sync.md","added":40,"removed":0},{"path":"docs/quickstart.md","added":56,"removed":50}]},{"id":"5d3139c965059af5e90679218bebab820b692405","author":"Maya Chen","time":1773144000,"subject":"Add a timeline of recently edited notes","files":[{"path":"app/routes/activity.ts","added":94,"removed":0},{"path":"app/styles/activity.css","added":80,"removed":0},{"path":"core/storage.ts","added":73,"removed":31}]},{"id":"c6997ae59b3f724791d1f515b1e89602aa708f61","author":"Leah Park","time":1773316800,"subject":"Make search work with accented text","files":[{"path":"core/search/tokenize.ts","added":63,"removed":53},{"path":"tests/search.test.ts","added":25,"removed":27}]},{"id":"2f9796fce5c05592c57cb58f0f669a6b48c4fe54","author":"Sam Rivera","time":1773489600,"subject":"Add screenshot examples to the guide","files":[{"path":"examples/field-guide.md","added":109,"removed":53},{"path":"assets/sample-cover.png","added":null,"removed":null},{"path":"docs/quickstart.md","added":103,"removed":11}]},{"id":"048cd7336ea6f41a15fa36b30226ee69e3bb935c","author":"Jon Bell","time":1773576000,"subject":"Move search settings to the preferences page","files":[{"path":"app/routes/preferences.ts","added":24,"removed":0},{"path":"app/components/toolbar.ts","added":27,"removed":5}]},{"id":"aa126f1d39624342da453048c8c79b34365e31a3","author":"Maya Chen","time":1773662400,"subject":"Test a round trip through export and import","files":[{"path":"tests/export.test.ts","added":8,"removed":13},{"path":"tests/import.test.ts","added":39,"removed":20},{"path":"core/export.ts","added":49,"removed":10}]},{"id":"e27ffe897d3dbff09238c013879fb1c057b6a399","author":"Maya Chen","time":1773835200,"subject":"Use the system theme by default","files":[{"path":"app/styles/theme.css","added":19,"removed":1},{"path":"app/routes/preferences.ts","added":96,"removed":66}]},{"id":"c8e8754be49c323514630e1979d04a9ee100bc2a","author":"Leah Park","time":1774180800,"subject":"Clean up stale editor components","files":[{"path":"app/routes/editor.ts","added":76,"removed":44},{"path":"app/styles/editor.css","added":38,"removed":26}]},{"id":"da34f427d67ba5b655f7fb7f849a0057121c8772","author":"Sam Rivera","time":1774267200,"subject":"Handle empty notebooks during import","files":[{"path":"core/import.ts","added":50,"removed":7},{"path":"tests/import.test.ts","added":25,"removed":10}]},{"id":"f11d9bf62769725c8b2ae010223dc3542d54cd6b","author":"Jon Bell","time":1774440000,"subject":"Add release build checks","files":[{"path":"scripts/build.py","added":118,"removed":19},{"path":"scripts/release.py","added":60,"removed":0},{"path":"tests/smoke.test.ts","added":89,"removed":27}]},{"id":"06b5bad7dd271ca9842ee6c295bb05d1aee83733","author":"Maya Chen","time":1774440000,"subject":"Improve mobile notebook layout","files":[{"path":"app/styles/notebooks.css","added":99,"removed":16},{"path":"app/components/note-list.ts","added":16,"removed":10}]},{"id":"d74ad393310144bc087ab6675343c710f310669b","author":"Maya Chen","time":1774785600,"subject":"Write the 1.0 migration guide","files":[{"path":"docs/migration.md","added":93,"removed":0},{"path":"docs/notebook-format.md","added":28,"removed":30}]},{"id":"6e4e24cf94d1e43ae78dcdf1d45723ca410cf522","author":"Leah Park","time":1774958400,"subject":"Save text size across sessions","files":[{"path":"core/storage.ts","added":100,"removed":2},{"path":"app/routes/preferences.ts","added":108,"removed":23}]},{"id":"200325c64fcf349d1ff8123fff864754f5aaa09f","author":"Sam Rivera","time":1775044800,"subject":"Add first-run notebook examples","files":[{"path":"examples/field-guide.md","added":118,"removed":46},{"path":"examples/wildflowers.md","added":40,"removed":21},{"path":"app/routes/notebooks.ts","added":93,"removed":40}]},{"id":"6dcb091f3da19cd3ee92ebf2a07ecf96ad2eddac","author":"Jon Bell","time":1775044800,"subject":"Fix search results after a note rename","files":[{"path":"core/search/index.ts","added":11,"removed":15},{"path":"tests/search.test.ts","added":25,"removed":11}]},{"id":"6cc371de3d989010626d6728d0fe1c6e2fbd87a8","author":"Maya Chen","time":1775131200,"subject":"Polish the search empty state","files":[{"path":"app/routes/search.ts","added":97,"removed":24},{"path":"assets/wordmark.svg","added":38,"removed":33}]},{"id":"4fb8a4d2db907af6163741abbabd3d6fbc4f3396","author":"Maya Chen","time":1775304000,"subject":"Ship Fieldnotes 1.0","files":[{"path":"app/main.ts","added":5,"removed":2},{"path":"docs/release-notes.md","added":86,"removed":0},{"path":"README.md","added":28,"removed":6}]}]}</script>
+  <script>"use strict";
+
+const byId = (id) => document.getElementById(id);
+const setText = (id, value) => { byId(id).textContent = value; };
+const historyData = JSON.parse(byId("history").textContent);
+const commits = historyData.commits;
+const last = commits.length - 1;
+const number = new Intl.NumberFormat("en-US");
+const date = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+const formatDate = (commit) => date.format(commit.time * 1000);
+const formatCount = (count) => number.format(count);
+const firstFolder = (path) => path.includes("/") ? path.split("/", 1)[0] : "";
+const folderName = (folder) => folder ? folder + "/" : "(root)";
+const shortId = (commit) => commit.id.slice(0, 8);
+const commitSubject = (commit) => commit.subject || "(no subject)";
+
+const palette = [
+  ["#cfe795", "#293b24"], ["#82ac8a", "#172b1c"], ["#d9e8c1", "#2c3e2d"],
+  ["#ead6a1", "#433a22"], ["#3c6550", "#f3fbef"], ["#bccfc1", "#2a4034"],
+  ["#f0cdbb", "#4d332c"], ["#9ab59f", "#23372c"],
+];
+
+function node(tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (value !== undefined) element.textContent = value;
+  return element;
+}
+
+const touchedPaths = new Set();
+const contributors = new Set();
+const folderColors = new Map();
+const activity = commits.map((commit) => {
+  const byFolder = new Map();
+  let added = 0;
+  let removed = 0;
+  contributors.add(commit.author);
+  for (const file of commit.files) {
+    touchedPaths.add(file.path);
+    if (file.from) touchedPaths.add(file.from);
+    const folder = firstFolder(file.path);
+    if (!folderColors.has(folder)) folderColors.set(folder, palette[folderColors.size % palette.length]);
+    byFolder.set(folder, (byFolder.get(folder) ?? 0) + 1);
+    added += file.added ?? 0;
+    removed += file.removed ?? 0;
+  }
+  return { byFolder, added, removed };
+});
+
+document.title = historyData.name + " · Branchframe";
+setText("kind", historyData.demo ? "Demo repository" : (historyData.redacted ? "Redacted replay" : "Repository replay"));
+setText("repo", historyData.name);
+setText("ref", historyData.ref);
+setText("total-commits", formatCount(commits.length));
+setText("total-authors", formatCount(contributors.size));
+setText("total-paths", formatCount(touchedPaths.size));
+setText("start-date", formatDate(commits[0]));
+setText("end-date", formatDate(commits[last]));
+if (historyData.truncated) {
+  setText("range-note", "Showing the most recent " + formatCount(commits.length) + " commits in this history.");
+  byId("range-note").hidden = false;
+}
+
+const barCount = Math.min(72, commits.length);
+const buckets = Array.from({ length: barCount }, () => ({ added: 0, removed: 0 }));
+const bucketFor = (index) => Math.floor(index * barCount / commits.length);
+activity.forEach(({ added, removed }, index) => {
+  const bucket = buckets[bucketFor(index)];
+  bucket.added += added;
+  bucket.removed += removed;
+});
+const scale = Math.log1p(Math.max(1, ...buckets.map(({ added, removed }) => Math.max(added, removed))));
+const bars = buckets.map(({ added, removed }) => {
+  const bar = node("div", "bar");
+  if (!added && !removed) bar.append(node("i", "marker"));
+  for (const [value, className, height] of [[added, "add", 54], [removed, "remove", 35]]) {
+    if (!value) continue;
+    const segment = node("i", className);
+    segment.style.height = Math.max(3, height * Math.log1p(value) / scale) + "%";
+    bar.append(segment);
+  }
+  return bar;
+});
+byId("bars").append(...bars);
+byId("histogram").title = "Click to jump to a commit. Bar heights use a logarithmic scale.";
+byId("scrubber").max = last;
+byId("scrubber").disabled = last === 0;
+byId("play").disabled = last === 0;
+
+const cumulative = new Map();
+let current = -1;
+let timer = null;
+let visibleTiles = [];
+
+function updateTotals(index, direction) {
+  for (const [folder, count] of activity[index].byFolder) {
+    const total = (cumulative.get(folder) ?? 0) + direction * count;
+    if (total) cumulative.set(folder, total);
+    else cumulative.delete(folder);
+  }
+}
+
+function layoutTiles(items, width, height, x = 0, y = 0) {
+  if (!items.length) return [];
+  if (items.length === 1) return [{ ...items[0], x, y, width, height }];
+  const total = items.reduce((sum, item) => sum + item.count, 0);
+  let slice = items[0].count;
+  let split = 1;
+  while (split < items.length - 1 && Math.abs(slice + items[split].count - total / 2) < Math.abs(slice - total / 2)) {
+    slice += items[split++].count;
+  }
+  const fraction = slice / total;
+  const [left, right] = [items.slice(0, split), items.slice(split)];
+  if (width > height) {
+    const offset = width * fraction;
+    return layoutTiles(left, offset, height, x, y).concat(layoutTiles(right, width - offset, height, x + offset, y));
+  }
+  const offset = height * fraction;
+  return layoutTiles(left, width, offset, x, y).concat(layoutTiles(right, width, height - offset, x, y + offset));
+}
+
+function drawMap() {
+  const map = byId("change-map");
+  const currentlyChanged = activity[current].byFolder;
+  visibleTiles = [...cumulative]
+    .sort(([folderA, countA], [folderB, countB]) => countB - countA || folderA.localeCompare(folderB))
+    .slice(0, 8)
+    .map(([folder, count]) => ({ folder, count, active: currentlyChanged.has(folder) }));
+  if (!visibleTiles.length) {
+    map.replaceChildren(node("p", "empty-map", "No file changes in this part of the history."));
+    setText("map-caption", "");
+    return;
+  }
+
+  const width = map.clientWidth || 600;
+  const height = map.clientHeight || 225;
+  const tiles = layoutTiles(visibleTiles, width, height).map((tile) => {
+    const holder = node("div", tile.active ? "tile active" : "tile");
+    holder.style.left = (100 * tile.x / width) + "%";
+    holder.style.top = (100 * tile.y / height) + "%";
+    holder.style.width = (100 * tile.width / width) + "%";
+    holder.style.height = (100 * tile.height / height) + "%";
+    [holder.style.backgroundColor, holder.style.color] = folderColors.get(tile.folder);
+    const button = node("button");
+    button.type = "button";
+    const label = folderName(tile.folder);
+    button.setAttribute("aria-label", label + ", " + formatCount(tile.count) + " file changes" + (tile.active ? ", changed this commit" : ""));
+    button.title = "Find commits touching " + label;
+    button.append(node("span", "tile-name", label), node("span", "tile-count", formatCount(tile.count) + " changes"));
+    button.addEventListener("click", () => openSearch(tile.folder));
+    holder.append(button);
+    return holder;
+  });
+  map.replaceChildren(...tiles);
+  setText("map-caption", (cumulative.size > visibleTiles.length ? "Top 8 of " + formatCount(cumulative.size) + " folders · " : "") + "Select a folder to find its commits.");
+}
+
+function showCommit() {
+  const commit = commits[current];
+  const { added, removed } = activity[current];
+  setText("subject", commitSubject(commit));
+  setText("commit-date", formatDate(commit));
+  setText("commit-id", shortId(commit));
+  byId("commit-id").title = commit.id;
+  setText("author", commit.author || "Unknown contributor");
+  const initials = commit.author.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0] ?? "").join("");
+  setText("avatar", initials.toUpperCase() || "?");
+  setText("file-count", formatCount(commit.files.length) + (commit.files.length === 1 ? " file" : " files"));
+  setText("lines-added", "+" + formatCount(added));
+  setText("lines-removed", "−" + formatCount(removed));
+  byId("lines-added").setAttribute("aria-label", formatCount(added) + " lines added");
+  byId("lines-removed").setAttribute("aria-label", formatCount(removed) + " lines removed");
+  const rows = commit.files.slice(0, 300).map((file) => {
+    const row = node("li");
+    const path = file.from ? file.from + " → " + file.path : file.path;
+    const stats = node("span", "file-stats");
+    if (file.added === null) stats.textContent = "Binary";
+    else stats.append(node("span", "positive", "+" + formatCount(file.added)),
+      node("span", "negative", "−" + formatCount(file.removed)));
+    row.append(node("span", "file-path", path), stats);
+    return row;
+  });
+  if (!rows.length) rows.push(node("li", "file-stats", "No file changes in this commit."));
+  if (commit.files.length > rows.length) rows.push(node("li", "file-stats", "Showing the first 300 paths."));
+  byId("files").replaceChildren(...rows);
+  byId("files").scrollTop = 0;
+}
+
+function showFrame(index) {
+  const target = Math.max(0, Math.min(last, index));
+  if (target === current) return;
+  for (let frame = current + 1; frame <= target; frame++) updateTotals(frame, 1);
+  for (let frame = current; frame > target; frame--) updateTotals(frame, -1);
+  current = target;
+  byId("scrubber").value = current;
+  byId("scrubber").setAttribute("aria-valuetext", "Commit " + (current + 1) + " of " + commits.length + ", " + formatDate(commits[current]));
+  byId("previous").disabled = current === 0;
+  byId("next").disabled = current === last;
+  setText("position", formatCount(current + 1) + " / " + formatCount(commits.length));
+  byId("playhead").style.left = (100 * (current + .5) / commits.length) + "%";
+  bars.forEach((bar, index) => bar.classList.toggle("future", index > bucketFor(current)));
+  showCommit();
+  drawMap();
+}
+
+function stopPlayback() {
+  window.clearInterval(timer);
+  timer = null;
+  byId("play-symbol").classList.remove("pause");
+  setText("play-label", "Play");
+}
+
+function startPlayback() {
+  if (!last) return;
+  if (current === last) showFrame(0);
+  byId("play-symbol").classList.add("pause");
+  setText("play-label", "Pause");
+  timer = window.setInterval(() => {
+    showFrame(current + 1);
+    if (current === last) stopPlayback();
+  }, 720 / Number(byId("speed").value));
+}
+
+function togglePlayback() {
+  if (timer !== null) stopPlayback();
+  else startPlayback();
+}
+
+function jumpTo(index) {
+  stopPlayback();
+  showFrame(index);
+}
+
+const searchDialog = byId("search-dialog");
+const query = byId("query");
+let searchFolder = null;
+
+function findCommits() {
+  const needle = query.value.trim().toLowerCase();
+  const results = [];
+  let count = 0;
+  for (let index = last; index >= 0; index--) {
+    const commit = commits[index];
+    if (searchFolder !== null && !commit.files.some((file) =>
+      firstFolder(file.path) === searchFolder || (file.from && firstFolder(file.from) === searchFolder))) continue;
+    if (needle && ![commit.subject, commit.author, commit.id].some((value) => value.toLowerCase().includes(needle)) &&
+        !commit.files.some((file) => file.path.toLowerCase().includes(needle) || file.from?.toLowerCase().includes(needle))) continue;
+    count++;
+    if (results.length >= 100) continue;
+    const button = node("button", "result");
+    button.type = "button";
+    button.append(node("strong", "", commitSubject(commit)), node("code", "", shortId(commit)));
+    button.addEventListener("click", () => {
+      searchDialog.close();
+      jumpTo(index);
+      byId("scrubber").focus();
+    });
+    results.push(button);
+  }
+  setText("result-count", count ? formatCount(count) + (count === 1 ? " matching commit" : " matching commits") +
+    (count > results.length ? " · showing the latest 100" : "") : "No matching commits");
+  byId("results").replaceChildren(...results);
+  byId("results").scrollTop = 0;
+}
+
+function openSearch(folder = null) {
+  stopPlayback();
+  searchFolder = folder;
+  byId("clear-folder").hidden = folder === null;
+  if (folder !== null) setText("clear-folder", folderName(folder) + " ×");
+  query.value = "";
+  findCommits();
+  searchDialog.showModal();
+  query.focus();
+}
+
+function fitLabel(context, value, maxWidth) {
+  if (context.measureText(value).width <= maxWidth) return value;
+  const letters = Array.from(value);
+  let lower = 0;
+  let upper = letters.length;
+  while (lower + 1 < upper) {
+    const middle = Math.floor((lower + upper) / 2);
+    if (context.measureText(letters.slice(0, middle).join("") + "…").width <= maxWidth) lower = middle;
+    else upper = middle;
+  }
+  return letters.slice(0, lower).join("") + "…";
+}
+
+function exportFrame() {
+  const commit = commits[current];
+  const { added, removed } = activity[current];
+  const canvas = node("canvas");
+  canvas.width = 1200;
+  canvas.height = 630;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    setText("feedback", "This browser cannot create a PNG.");
+    return;
+  }
+  context.fillStyle = "#f5f4ed";
+  context.fillRect(0, 0, 1200, 630);
+  context.fillStyle = "#1b221e";
+  context.fillRect(0, 0, 1200, 61);
+  context.fillStyle = "#d9ff84";
+  context.font = "700 24px system-ui, sans-serif";
+  context.fillText("Branchframe", 40, 39);
+  context.font = "15px monospace";
+  context.fillText("COMMIT " + formatCount(current + 1) + " OF " + formatCount(commits.length), 870, 37);
+  context.fillStyle = "#191d18";
+  context.font = "750 67px system-ui, sans-serif";
+  context.fillText(fitLabel(context, historyData.name, 1114), 40, 144);
+  context.font = "17px monospace";
+  context.fillStyle = "#5b6157";
+  context.fillText(fitLabel(context, shortId(commit) + "  ·  " + formatDate(commit) + "  ·  " + commit.author, 1114), 42, 179);
+  context.fillStyle = "#191d18";
+  context.font = "700 27px system-ui, sans-serif";
+  context.fillText(fitLabel(context, commitSubject(commit), 1114), 40, 222);
+  context.fillStyle = "#e9eee4";
+  context.fillRect(40, 248, 1120, 300);
+  for (const tile of layoutTiles(visibleTiles, 1120, 300, 40, 248)) {
+    const [background, foreground] = folderColors.get(tile.folder);
+    context.fillStyle = background;
+    context.fillRect(tile.x + 1, tile.y + 1, Math.max(0, tile.width - 2), Math.max(0, tile.height - 2));
+    if (tile.width < 42 || tile.height < 30) continue;
+    context.fillStyle = foreground;
+    context.font = "700 18px monospace";
+    context.fillText(fitLabel(context, folderName(tile.folder), tile.width - 20), tile.x + 10, tile.y + tile.height - 11);
+  }
+  context.fillStyle = "#34453a";
+  context.font = "16px monospace";
+  context.fillText("Cumulative file changes by folder", 42, 585);
+  context.textAlign = "right";
+  context.fillText("+" + formatCount(added) + " added  /  −" + formatCount(removed) + " removed in this commit", 1158, 585);
+  canvas.toBlob((blob) => {
+    if (!blob) {
+      setText("feedback", "Could not create the PNG.");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const download = node("a");
+    download.href = url;
+    download.download = "branchframe-" + (currentFrame + 1) + ".png";
+    document.body.append(download);
+    download.click();
+    download.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setText("feedback", "Frame saved as PNG.");
+  }, "image/png");
+  const currentFrame = current;
+}
+
+byId("play").addEventListener("click", togglePlayback);
+byId("previous").addEventListener("click", () => jumpTo(current - 1));
+byId("next").addEventListener("click", () => jumpTo(current + 1));
+byId("scrubber").addEventListener("input", (event) => jumpTo(Number(event.target.value)));
+byId("histogram").addEventListener("click", (event) => {
+  const bounds = event.currentTarget.getBoundingClientRect();
+  jumpTo(Math.floor(commits.length * (event.clientX - bounds.left) / bounds.width));
+});
+byId("speed").addEventListener("change", () => {
+  if (timer === null) return;
+  stopPlayback();
+  startPlayback();
+});
+byId("change-map").addEventListener("focusin", stopPlayback);
+byId("open-search").addEventListener("click", () => openSearch());
+byId("clear-folder").addEventListener("click", () => {
+  searchFolder = null;
+  byId("clear-folder").hidden = true;
+  findCommits();
+  query.focus();
+});
+query.addEventListener("input", findCommits);
+byId("export").addEventListener("click", exportFrame);
+document.addEventListener("keydown", (event) => {
+  if (searchDialog.open || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target.closest("input, select, textarea, [contenteditable]")) return;
+  if (event.key === "/") {
+    event.preventDefault();
+    openSearch();
+  } else if (event.key === " " && !event.target.closest("button, a")) {
+    event.preventDefault();
+    togglePlayback();
+  } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    event.preventDefault();
+    jumpTo(current + (event.key === "ArrowLeft" ? -1 : 1));
+  }
+});
+
+showFrame(last);
+let mapWidth = byId("change-map").clientWidth;
+new ResizeObserver(([entry]) => {
+  if (Math.abs(entry.contentRect.width - mapWidth) < 1) return;
+  mapWidth = entry.contentRect.width;
+  drawMap();
+}).observe(byId("change-map"));
+</script>
+</body>
+</html>

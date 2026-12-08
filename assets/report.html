@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+  <title>Branchframe</title>
+  <style>$css</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-layout">
+      <a class="brand" href="#" aria-label="Branchframe, top of report">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        Branchframe
+      </a>
+      <div class="header-actions">
+        <button id="open-search" class="button button-outline" type="button"><span class="search-icon" aria-hidden="true"></span> Find commit <kbd aria-hidden="true">/</kbd></button>
+        <button id="export" class="button button-accent" type="button"><span aria-hidden="true">↓</span> Export frame</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <noscript><p class="notice">Enable JavaScript to play this report.</p></noscript>
+    <section class="overview" aria-labelledby="repo">
+      <div>
+        <div class="repo-meta">
+          <span id="kind">Repository replay</span>
+          <span class="meta-separator" aria-hidden="true"></span>
+          <span class="ref"><span aria-hidden="true">⑂</span> <span id="ref"></span></span>
+        </div>
+        <h1 id="repo">Repository replay</h1>
+      </div>
+      <dl class="metrics">
+        <div><dt>Commits</dt><dd id="total-commits">—</dd></div>
+        <div><dt>Contributors</dt><dd id="total-authors">—</dd></div>
+        <div><dt>Paths touched</dt><dd id="total-paths">—</dd></div>
+      </dl>
+    </section>
+    <p id="range-note" class="notice" hidden></p>
+
+    <section class="timeline" aria-labelledby="timeline-title">
+      <div class="timeline-heading">
+        <h2 id="timeline-title">Commit timeline</h2>
+        <div class="legend"><span><i class="swatch add"></i>Added lines</span><span><i class="swatch remove"></i>Removed lines</span></div>
+      </div>
+      <div id="histogram" class="histogram" aria-hidden="true">
+        <div id="bars" class="bars"></div>
+        <div id="playhead" class="playhead"></div>
+      </div>
+      <div class="date-axis" aria-hidden="true"><span id="start-date"></span><span id="end-date"></span></div>
+      <div class="timeline-controls">
+        <div class="transport">
+          <button class="player-button step-button" id="previous" type="button" aria-label="Previous commit" title="Previous commit (←)">‹</button>
+          <button class="player-button play-button" id="play" type="button" title="Play or pause (Space)"><span id="play-symbol" aria-hidden="true"></span><span id="play-label">Play</span></button>
+          <button class="player-button step-button" id="next" type="button" aria-label="Next commit" title="Next commit (→)">›</button>
+          <select id="speed" class="speed" aria-label="Playback speed">
+            <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+          </select>
+        </div>
+        <input id="scrubber" type="range" min="0" max="0" value="0" aria-label="Commit position">
+        <output id="position" for="scrubber"></output>
+      </div>
+    </section>
+
+    <div class="panels">
+      <section class="panel map-panel" aria-labelledby="map-title">
+        <div class="panel-heading">
+          <div><h2 id="map-title">Change map</h2><p>Area shows cumulative file changes.</p></div>
+          <span class="map-key"><i></i> Changed this commit</span>
+        </div>
+        <div id="change-map" class="change-map" role="group" aria-label="Folders by cumulative activity"></div>
+        <p id="map-caption" class="map-caption"></p>
+      </section>
+      <section class="panel commit-panel" aria-labelledby="commit-title">
+        <div class="panel-heading">
+          <div><h2 id="commit-title">Commit details</h2><p id="commit-date"></p></div>
+          <code id="commit-id" class="hash"></code>
+        </div>
+        <div class="commit-content">
+          <h3 id="subject"></h3>
+          <div class="commit-author"><span class="avatar" id="avatar" aria-hidden="true"></span><span id="author"></span></div>
+          <div class="change-summary">
+            <span id="file-count"></span><span id="lines-added" class="positive"></span><span id="lines-removed" class="negative"></span>
+          </div>
+          <ul id="files" class="files" aria-label="Changed files"></ul>
+        </div>
+      </section>
+    </div>
+    <footer class="footer"><span>Branchframe · Offline Git replay</span><span><kbd>Space</kbd> play/pause <kbd>←</kbd> <kbd>→</kbd> step</span></footer>
+  </main>
+
+  <dialog id="search-dialog" aria-labelledby="search-title">
+    <div class="dialog-heading">
+      <h2 id="search-title">Find a commit</h2>
+      <form method="dialog"><button class="button button-outline close-button" aria-label="Close search">×</button></form>
+    </div>
+    <div class="search-controls">
+      <button id="clear-folder" class="button button-outline" type="button" hidden></button>
+      <label class="sr-only" for="query">Search commits</label>
+      <input id="query" type="search" placeholder="Search subject, author, hash or path…" autocomplete="off">
+    </div>
+    <p id="result-count" class="result-count" role="status"></p>
+    <div id="results" class="results" aria-label="Matching commits"></div>
+  </dialog>
+
+  <p id="feedback" class="sr-only" role="status"></p>
+  <script type="application/json" id="history">$history</script>
+  <script>$js</script>
+</body>
+</html>
